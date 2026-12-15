@@ -1,6 +1,6 @@
-import React from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { WatchlistProvider } from './context/WatchlistContext'
 import { useAuth } from './context/auth'
 import Layout from './Layout'
 import Landing from './component/Landing'
@@ -26,7 +26,8 @@ function RootRoute() {
 function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <WatchlistProvider>
+        <BrowserRouter>
         <Routes>
           <Route path="/" element={<Layout />}>
             {/* Root Route: Landing for guests, Content for members */}
@@ -64,7 +65,8 @@ function App() {
           {/* 404 Route */}
           <Route path="*" element={<PageNotFound />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </WatchlistProvider>
     </AuthProvider>
   )
 }

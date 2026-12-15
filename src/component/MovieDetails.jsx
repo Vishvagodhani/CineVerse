@@ -1,22 +1,28 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import "../../css/Avatar.css";
 import { API_KEY } from "../api";
+import { useWatchlist } from "../context/watchlist";
+
+const FALLBACK_POSTER =
+  "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80";
 
 function MovieDetails() {
 
   const { id } = useParams();
+  const { addToWatchlist: saveToWatchlist, isInWatchlist: checkInWatchlist } = useWatchlist();
 
-  const [movie, setMovie] = useState(null);
+  const [detailState, setDetailState] = useState({ id: null, movie: null, error: null });
   const [credits, setCredits] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isInWatchlist, setIsInWatchlist] = useState(false);
+
+  const loading = detailState.id !== id;
+  const movie = detailState.id === id ? detailState.movie : null;
+  const error = detailState.id === id ? detailState.error : null;
+  const isInWatchlist = checkInWatchlist(movie ? movie.id : id);
 
   // Movie Details API
   useEffect(() => {
-    setLoading(true);
-    setError(null);
+    let cancelled = false;
     fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${API_KEY}&language=en-US`, {
       method: "GET",
       headers: {
@@ -30,23 +36,19 @@ function MovieDetails() {
       })
       .then((res) => {
         if (res && res.id) {
-          setMovie(res);
+          if (!cancelled) setDetailState({ id, movie: res, error: null });
         } else {
           throw new Error("Invalid movie response");
         }
       })
       .catch((err) => {
         console.warn("MovieDetails fetch error:", err.message);
-        setError(err.message);
-      })
-      .finally(() => {
-        setLoading(false);
+        if (!cancelled) setDetailState({ id, movie: null, error: err.message });
       });
 
-    // Check if already in watchlist whenever the movie id changes
-    const existingWatchlist = JSON.parse(localStorage.getItem("watchlist")) || [];
-    setIsInWatchlist(existingWatchlist.some((item) => item.id === Number(id)));
-
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   // Cast & Crew API
@@ -102,41 +104,8 @@ function MovieDetails() {
 
   // Watchlist
   const addToWatchlist = () => {
-
-    if (isInWatchlist) return;
-
-    const watchlist = JSON.parse(
-      localStorage.getItem("watchlist")
-    ) || [];
-
-    const movieData = {
-      id: movie.id,
-      title: movie.title,
-      year: movie.release_date
-        ? movie.release_date.substring(0, 4)
-        : "N/A",
-      rating: movie.vote_average,
-      genre:
-        movie.genres && movie.genres.length > 0
-          ? movie.genres[0].name
-          : "N/A",
-      image:
-        "https://image.tmdb.org/t/p/w500/" +
-        movie.poster_path
-    };
-
-    const alreadyAdded = watchlist.some(
-      (item) => item.id === movie.id
-    );
-
-    if (!alreadyAdded) {
-      watchlist.push(movieData);
-      localStorage.setItem(
-        "watchlist",
-        JSON.stringify(watchlist)
-      );
-      setIsInWatchlist(true);
-    }
+    if (!movie || isInWatchlist) return;
+    saveToWatchlist(movie);
   };
 
 
@@ -154,10 +123,16 @@ function MovieDetails() {
 
               <img
                 src={
-                  "https://image.tmdb.org/t/p/w500/" +
                   movie.poster_path
+                    ? "https://image.tmdb.org/t/p/w500/" +
+                      movie.poster_path
+                    : FALLBACK_POSTER
                 }
                 alt={movie.title}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = FALLBACK_POSTER;
+                }}
               />
 
             </div>

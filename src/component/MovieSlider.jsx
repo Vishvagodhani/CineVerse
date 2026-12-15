@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import "../../css/Contentc.css";
 import { Link } from "react-router-dom";
 import { API_KEY } from "../api";
+import { useWatchlist } from "../context/watchlist";
 
 const FALLBACK_SLIDER_MOVIES = [
   {
@@ -42,7 +43,7 @@ const FALLBACK_SLIDER_MOVIES = [
 function MovieSlider() {
   const [movies, setMovies] = useState(FALLBACK_SLIDER_MOVIES);
   const [current, setCurrent] = useState(0);
-  const [watchlist, setWatchlist] = useState(false);
+  const { addToWatchlist, isInWatchlist } = useWatchlist();
 
   useEffect(() => {
     fetch(
@@ -77,7 +78,6 @@ function MovieSlider() {
 
     const interval = setInterval(() => {
       setCurrent((prev) => (prev + 1) % movies.length);
-      setWatchlist(false);
     }, 5000);
 
     return () => clearInterval(interval);
@@ -86,18 +86,15 @@ function MovieSlider() {
   const handlePrev = () => {
     if (!movies || movies.length === 0) return;
     setCurrent((prev) => (prev === 0 ? movies.length - 1 : prev - 1));
-    setWatchlist(false);
   };
 
   const handleNext = () => {
     if (!movies || movies.length === 0) return;
     setCurrent((prev) => (prev + 1) % movies.length);
-    setWatchlist(false);
   };
 
   const handleDotClick = (index) => {
     setCurrent(index);
-    setWatchlist(false);
   };
 
   if (!movies || movies.length === 0) {
@@ -105,6 +102,7 @@ function MovieSlider() {
   }
 
   const movie = movies[current] || movies[0];
+  const isSaved = isInWatchlist(movie.id);
   const bgImage = movie.backdrop_path
     ? `https://image.tmdb.org/t/p/original/${movie.backdrop_path}`
     : "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=1920&q=80";
@@ -183,15 +181,15 @@ function MovieSlider() {
 
             <button
               type="button"
-              className="cine-btn cine-btn-ghost"
-              onClick={() => setWatchlist(!watchlist)}
+              className={`cine-btn cine-btn-ghost${isSaved ? " added" : ""}`}
+              onClick={() => addToWatchlist(movie)}
             >
               <i
                 className={
-                  watchlist ? "fa-solid fa-check" : "fa-solid fa-plus"
+                  isSaved ? "fa-solid fa-check" : "fa-solid fa-plus"
                 }
               ></i>
-              {watchlist ? "Added to Watchlist" : "Add to Watchlist"}
+              {isSaved ? "Added to Watchlist" : "Add to Watchlist"}
             </button>
           </div>
         </div>

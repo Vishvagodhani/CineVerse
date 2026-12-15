@@ -1,58 +1,44 @@
-import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useWatchlist } from "../context/watchlist";
+
+const FALLBACK_POSTER =
+  "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500&q=80";
 
 function Watchlist() {
-  const [watchlist, setWatchlist] = useState([]);
-
-  useEffect(() => {
-    const savedMovies =
-      JSON.parse(localStorage.getItem("watchlist")) || [];
-
-    setWatchlist(savedMovies);
-  }, []);
-
-  const removeMovie = (id) => {
-    const updatedList = watchlist.filter(
-      (movie) => movie.id !== id
-    );
-
-    setWatchlist(updatedList);
-
-    localStorage.setItem(
-      "watchlist",
-      JSON.stringify(updatedList)
-    );
-  };
+  const { watchlist, removeFromWatchlist } = useWatchlist();
 
   return (
     <main className="watchlist-page">
       <div className="container">
-
         <h1>My Watchlist</h1>
 
         {watchlist.length === 0 ? (
           <p>No movies added to your watchlist.</p>
         ) : (
           <div className="movie-grid">
-
             {watchlist.map((movie) => (
               <article className="movie-card" key={movie.id}>
+                <Link to={`/movie/${movie.id}`} className="card-link">
+                  <div className="poster-wrap">
+                    <img
+                      src={movie.image || FALLBACK_POSTER}
+                      alt={movie.title}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = FALLBACK_POSTER;
+                      }}
+                    />
 
-                <div className="poster-wrap">
-
-                  <img
-                    src={movie.image}
-                    alt={movie.title}
-                  />
-
-                  <span className="rating-chip">
-                    ⭐ {movie.rating}
-                  </span>
-
-                </div>
+                    <span className="rating-chip">
+                      ⭐ {movie.rating}
+                    </span>
+                  </div>
+                </Link>
 
                 <div className="card-body">
-
-                  <h3>{movie.title}</h3>
+                  <Link to={`/movie/${movie.id}`} className="card-link">
+                    <h3>{movie.title}</h3>
+                  </Link>
 
                   <div className="card-meta">
                     <span>{movie.year}</span>
@@ -61,22 +47,19 @@ function Watchlist() {
                   </div>
 
                   <button
+                    type="button"
                     className="btn btn-ghost"
-                    onClick={() => removeMovie(movie.id)}
+                    onClick={() => removeFromWatchlist(movie.id)}
                     style={{ marginTop: "15px" }}
                   >
                     <i className="fa-solid fa-trash"></i>
                     Remove
                   </button>
-
                 </div>
-
               </article>
             ))}
-
           </div>
         )}
-
       </div>
     </main>
   );
